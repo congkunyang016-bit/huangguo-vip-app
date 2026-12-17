@@ -32,16 +32,40 @@ jobs:
           printf 'flutter.sdk=%s\n' "$FLUTTER_HOME" >> android/local.properties
           sed -i "s|includeBuild(\"[^\"]*flutter_tools/gradle\")|includeBuild(\"$FLUTTER_HOME/packages/flutter_tools/gradle\")|" android/settings.gradle
           sed -i "s|includeBuild('[^']*flutter_tools/gradle')|includeBuild('$FLUTTER_HOME/packages/flutter_tools/gradle')|" android/settings.gradle
-          cat android/settings.gradle
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Build release APK
+        continue-on-error: true
         run: flutter build apk --release
 
+      - name: Fallback gradle assembleRelease
+        if: always()
+        run: |
+          COUNT=$(find build -name '*.apk' -type f 2>/dev/null | wc -l)
+          echo "apk count before fallback = $COUNT"
+          if [ "$COUNT" -eq 0 ]; then
+            cd android
+            bash ./gradlew app:assembleRelease --stacktrace
+          fi
+
+      - name: Show APK candidates
+        if: always()
+        run: |
+          echo '=== all .apk under build ==='
+          find build -name '*.apk' -type f -exec ls -lh {} \; || true
+          echo '=== flutter-apk ==='
+          ls -lh build/app/outputs/flutter-apk/ 2>/dev/null || true
+          echo '=== apk/release ==='
+          ls -lh build/app/outputs/apk/release/ 2>/dev/null || true
+
       - name: Upload APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: android-apk
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+            build/app/outputs/apk/**/*.apk
+          if-no-files-found: warn
