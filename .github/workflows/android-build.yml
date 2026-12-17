@@ -21,6 +21,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.24.5'
           channel: stable
 
       - name: Fix flutter.sdk path
@@ -31,9 +32,6 @@ jobs:
           printf 'flutter.sdk=%s\n' "$FLUTTER_HOME" >> android/local.properties
           sed -i "s|includeBuild(\"[^\"]*flutter_tools/gradle\")|includeBuild(\"$FLUTTER_HOME/packages/flutter_tools/gradle\")|" android/settings.gradle
           sed -i "s|includeBuild('[^']*flutter_tools/gradle')|includeBuild('$FLUTTER_HOME/packages/flutter_tools/gradle')|" android/settings.gradle
-          echo '--- local.properties ---'
-          cat android/local.properties
-          echo '--- settings.gradle ---'
           cat android/settings.gradle
 
       - name: Install dependencies
